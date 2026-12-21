@@ -11,7 +11,10 @@ PSP_MODULE_INFO("PSPStore", 0, 1, 1);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER);
 static unsigned int __attribute__((aligned(16))) list[262144];
 static unsigned int coverTex[512*512] __attribute__((aligned(16)));
-static int coverOk=0, selected=2, detail=0;
+static int coverOk=0,selected=2,detail=0,gameSel=0;
+static const char*games[6]={"God of War: Chains of Olympus","Assassin's Creed: Bloodlines","Spider-Man 2","NBA Live 10","SOCOM: Tactical Strike","LocoRoco"};
+static const char*prices[6]={"$19.99","$19.99","$14.99","$14.99","$19.99","$9.99"};
+static unsigned int gcol[6]={0xFF8B0000,0xFFEEEEEE,0xFFB71C1C,0xFFF57C00,0xFF37474F,0xFFFFEB3B};
 static intraFont *font=NULL;
 static const char *cats[8]={"New Releases","Downloadable Games","UMD Legacy","PS one Classics","Demos","Media","Themes & Wallpapers","View All"};
 static const char *news[5]={"12/03  Everyday Shooter","12/03  Super Stardust Portable","12/03  Brain Challenge","12/03  Archer Maclean's Mercury","12/03  Ben 10 Alien Force Trailer"};
@@ -96,11 +99,16 @@ int main(void){
  while(1){
   sceCtrlReadBufferPositive(&pad,1);
   unsigned int pr=pad.Buttons&~old.Buttons;old=pad;
-  if(!detail){
+    if(detail==0){
    if((pr&PSP_CTRL_DOWN)&&selected<7)selected++;
    if((pr&PSP_CTRL_UP)&&selected>0)selected--;
    if(pr&PSP_CTRL_CROSS)detail=1;
-  }else if(pr&PSP_CTRL_CIRCLE)detail=0;
+  }else if(detail==1){
+   if((pr&PSP_CTRL_DOWN)&&gameSel<5)gameSel++;
+   if((pr&PSP_CTRL_UP)&&gameSel>0)gameSel--;
+   if(pr&PSP_CTRL_CROSS)detail=2;
+   if(pr&PSP_CTRL_CIRCLE)detail=0;
+  }else if(pr&PSP_CTRL_CIRCLE)detail=1;
   sceGuStart(GU_DIRECT,list);
   sceGuDisable(GU_DEPTH_TEST);
   sceGuClearColor(0xFFB85700);
@@ -134,6 +142,22 @@ int main(void){
     text(326,y,0.4f,0xFFFFFFFF,topR[i]);
    }
    text(10,266,0.45f,0xFFFFFFFF,"X  Entrar        O  Salir");
+    }else if(detail==1){
+   int i;
+   for(i=0;i<8;i++){
+    float y=42+i*26;
+    rect(8,y,150,22,i==selected?0xFFFF9B2E:0xFFD16E0A);
+    text(16,y+15,0.5f,0xFFFFFFFF,cats[i]);
+   }
+   text(174,56,0.65f,0xFFFFFFFF,cats[selected]);
+   for(i=0;i<6;i++){
+    float y=66+i*31;
+    rect(166,y,306,27,i==gameSel?0xFFFF9B2E:0xFF5C2B00);
+    if(i==0)cover(170,y+3,36,21);else rect(170,y+3,36,21,gcol[i]);
+    text(214,y+18,0.45f,0xFFFFFFFF,games[i]);
+    text(428,y+18,0.45f,0xFF57D97E,prices[i]);
+   }
+   text(10,266,0.45f,0xFFFFFFFF,"X  Ver ficha        O  Volver");
   }else{
    rect(8,42,150,210,0xFF5C2B00);
    cover(18,54,130,73);
