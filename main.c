@@ -77,3 +77,83 @@ static void header(void){
  rect(382,6,58,22,0xFF753A00);text(386,21,0.42f,0xFFFFFFFF,"Descargas");
  rect(444,6,34,22,0xFF753A00);text(446,21,0.42f,0xFFFFFFFF,"Carrito");
 }
+int main(void){
+ setupCallbacks();loadCover();
+ intraFontInit();font=intraFontLoad("flash0:/font/ltn8.pgf",0);
+ sceGuInit();sceGuStart(GU_DIRECT,list);
+ sceGuDrawBuffer(GU_PSM_8888,(void*)0,512);
+ sceGuDispBuffer(480,272,(void*)0x88000,512);
+ sceGuDepthBuffer((void*)0x110000,512);
+ sceGuOffset(2048-240,2048-136);
+ sceGuViewport(2048,2048,480,272);
+ sceGuScissor(0,0,480,272);sceGuEnable(GU_SCISSOR_TEST);
+ sceGuDisable(GU_DEPTH_TEST);sceGuEnable(GU_BLEND);
+ sceGuBlendFunc(GU_ADD,GU_SRC_ALPHA,GU_ONE_MINUS_SRC_ALPHA,0,0);
+ sceGuFinish();sceGuSync(0,0);
+ sceDisplayWaitVblankStart();sceGuDisplay(GU_TRUE);
+ SceCtrlData pad,old;memset(&old,0,sizeof(old));
+ sceCtrlSetSamplingCycle(0);sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
+ while(1){
+  sceCtrlReadBufferPositive(&pad,1);
+  unsigned int pr=pad.Buttons&~old.Buttons;old=pad;
+  if(!detail){
+   if((pr&PSP_CTRL_DOWN)&&selected<7)selected++;
+   if((pr&PSP_CTRL_UP)&&selected>0)selected--;
+   if(pr&PSP_CTRL_CROSS)detail=1;
+  }else if(pr&PSP_CTRL_CIRCLE)detail=0;
+  sceGuStart(GU_DIRECT,list);
+  sceGuDisable(GU_DEPTH_TEST);
+  sceGuClearColor(0xFFB85700);
+  sceGuClear(GU_COLOR_BUFFER_BIT|GU_DEPTH_BUFFER_BIT);
+  header();
+  if(!detail){
+   int i;
+   for(i=0;i<8;i++){
+    float y=42+i*26;
+    rect(8,y,150,22,i==selected?0xFFFF9B2E:0xFFD16E0A);
+    text(16,y+15,0.5f,0xFFFFFFFF,cats[i]);
+   }
+   cover(166,42,150,54);
+   rect(320,42,74,54,0xFF2E7D32);text(326,66,0.5f,0xFFFFFFFF,"PSP");
+   text(326,82,0.42f,0xFFFFFFFF,"games");
+   rect(398,42,74,54,0xFF111111);text(404,66,0.45f,0xFFFFFFFF,"SOCOM");
+   text(404,82,0.38f,0xFFAAAAAA,"Tactical Strike");
+   rect(166,102,306,82,0xFF5C2B00);
+   text(174,116,0.55f,0xFFFFFFFF,"What's New?");
+   for(i=0;i<5;i++){
+    float y=124+i*12;
+    if(i==0)cover(174,y-8,16,9);else rect(176,y-8,9,9,sq[i]);
+    text(196,y,0.42f,0xFFFFFFFF,news[i]);
+    text(430,y,0.42f,0xFFCCCCCC,sizes[i]);
+   }
+   rect(166,190,306,62,0xFF5C2B00);
+   text(174,204,0.55f,0xFFFFFFFF,"Top 10 Downloaded Games");
+   for(i=0;i<5;i++){
+    float y=218+i*11;
+    text(174,y,0.4f,0xFFFFFFFF,topL[i]);
+    text(326,y,0.4f,0xFFFFFFFF,topR[i]);
+   }
+   text(10,266,0.45f,0xFFFFFFFF,"X  Entrar        O  Salir");
+  }else{
+   rect(8,42,150,210,0xFF5C2B00);
+   cover(18,54,130,73);
+   text(18,146,0.55f,0xFFFFFFFF,"God of War:");
+   text(18,162,0.55f,0xFFFFFFFF,"Chains of Olympus");
+   text(18,186,0.6f,0xFF57D97E,"$19.99");
+   rect(18,200,130,26,0xFF2E7D32);
+   text(52,217,0.55f,0xFFFFFFFF,"Comprar");
+   rect(166,42,306,210,0xFF5C2B00);
+   text(178,66,0.75f,0xFFFFFFFF,"God of War: Chains of Olympus");
+   text(178,92,0.5f,0xFFCCCCCC,"Fecha de lanzamiento:  04/03/2008");
+   text(178,112,0.5f,0xFFCCCCCC,"Editor:  Sony Computer Entertainment");
+   text(178,132,0.5f,0xFFCCCCCC,"Genero:  Accion");
+   text(178,152,0.5f,0xFFCCCCCC,"Tamano:  1.2 GB");
+   text(178,182,0.5f,0xFFFFFFFF,"Kratos, el Fantasma de Esparta,");
+   text(178,200,0.5f,0xFFFFFFFF,"debe salvar a los dioses del Olimpo.");
+   text(10,266,0.45f,0xFFFFFFFF,"O  Volver");
+  }
+  sceGuFinish();sceGuSync(0,0);
+  sceDisplayWaitVblankStart();sceGuSwapBuffers();
+ }
+ return 0;
+}
