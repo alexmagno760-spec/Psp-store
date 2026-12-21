@@ -11,7 +11,7 @@ PSP_FW_VERSION = 660
 EXTRA_TARGETS = EBOOT.PBP
 PSP_EBOOT_TITLE = PlayStation Store
 
-LIBS = -lintraFont -ljpeg -lpng -lz -lpspgu -lpspgum -lpspfont -lm
+LIBS = -lintrafont -ljpeg -lpng -lz -lpspgu -lpspgum -lpspfont -lm
 
 PSPSDK = $(shell psp-config --pspsdk-path)
 include $(PSPSDK)/lib/build.mak
