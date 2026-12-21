@@ -28,29 +28,42 @@ void setup_callbacks(void){
 
 typedef struct { unsigned int color; float x,y,z; } Vertice;
 
+void estado_solido(void){
+ sceGuDisable(GU_TEXTURE_2D);
+ sceGuDisable(GU_ALPHA_TEST);
+ sceGuDisable(GU_BLEND);
+ sceGuDisable(GU_DEPTH_TEST);
+ sceGuColorMask(0);
+ sceGuAmbientColor(0xFFFFFFFF);
+ sceGuColor(0xFFFFFFFF);
+}
 void rect(float x,float y,float w,float h,unsigned int c){
+ estado_solido();
  Vertice *v=(Vertice*)sceGuGetMemory(4*sizeof(Vertice));
  v[0].color=c; v[0].x=x;   v[0].y=y;   v[0].z=0;
  v[1].color=c; v[1].x=x+w; v[1].y=y;   v[1].z=0;
  v[2].color=c; v[2].x=x;   v[2].y=y+h; v[2].z=0;
  v[3].color=c; v[3].x=x+w; v[3].y=y+h; v[3].z=0;
- sceGuDisable(GU_TEXTURE_2D);
  sceGuDrawArray(GU_TRIANGLE_STRIP,
   GU_COLOR_8888|GU_VERTEX_32BITF|GU_TRANSFORM_2D,4,0,v);
 }
 void degradado(unsigned int arriba,unsigned int abajo){
+ estado_solido();
  Vertice *v=(Vertice*)sceGuGetMemory(4*sizeof(Vertice));
  v[0].color=arriba; v[0].x=0;   v[0].y=0;   v[0].z=0;
  v[1].color=arriba; v[1].x=480; v[1].y=0;   v[1].z=0;
  v[2].color=abajo;  v[2].x=0;   v[2].y=272; v[2].z=0;
  v[3].color=abajo;  v[3].x=480; v[3].y=272; v[3].z=0;
- sceGuDisable(GU_TEXTURE_2D);
  sceGuDrawArray(GU_TRIANGLE_STRIP,
   GU_COLOR_8888|GU_VERTEX_32BITF|GU_TRANSFORM_2D,4,0,v);
 }
 
 intraFont *fuente;
 void texto(float x,float y,float tam,unsigned int c,const char *s){
+ sceGuEnable(GU_BLEND);
+ sceGuBlendFunc(GU_ADD,GU_SRC_ALPHA,GU_ONE_MINUS_SRC_ALPHA,0,0);
+ sceGuEnable(GU_ALPHA_TEST);
+ sceGuAlphaFunc(GU_GREATER,0,0xff);
  intraFontSetStyle(fuente,tam,c,0,0,0);
  intraFontPrint(fuente,x,y,s);
 }
@@ -89,6 +102,14 @@ const char *precios[8]={
  "$9.99","$7.99","$19.99","$5.99","GRATIS","GRATIS","$1.99","$5.99"
 };
 
+void portada(float x,float y,float w,float h,int i,const char *nombre){
+ rect(x,y,w,h,colores[i%9]);
+ rect(x,y,w,h/3,RGB(255,255,255));
+ rect(x,y+h-8,w,8,RGB(20,20,30));
+ char inicial[2]; inicial[0]=nombre[0]; inicial[1]=0;
+ texto(x+w/2-8,y+h/2+12,1.0f,BLANCO,inicial);
+}
+
 void cabecera(void){
  texto(10,22,0.85f,BLANCO,"PlayStation.Store");
  const char *iconos[]={"Casa","Buscar","Descargas","Carrito"};
@@ -105,9 +126,8 @@ void pie(const char *s){
 }
 
 void pantalla_inicio(int cat,int item,int zona){
- degradado(RGB(0,70,160),RGB(0,25,80));
+ degradado(RGB(0,90,190),RGB(0,25,80));
  cabecera();
-
  for(int i=0;i<8;i++){
   float y=34+i*26;
   unsigned int c=(i==cat)?RGB(40,140,230):RGB(0,85,180);
@@ -116,7 +136,6 @@ void pantalla_inicio(int cat,int item,int zona){
   rect(8,y,142,3,RGB(150,210,255));
   texto(14,y+13,0.52f,BLANCO,cats[i]);
  }
-
  rect(158,34,150,52,RGB(30,30,90));
  texto(166,55,0.8f,BLANCO,"SOCOM");
  texto(166,73,0.6f,CELESTE,"COMBAT OPS");
@@ -150,13 +169,11 @@ void pantalla_inicio(int cat,int item,int zona){
 }
 
 void pantalla_grilla(int cat,int sel){
- degradado(RGB(0,70,160),RGB(0,25,80));
+ degradado(RGB(0,90,190),RGB(0,25,80));
  cabecera();
-
  rect(8,34,140,218,RGB(0,45,110));
  texto(16,52,0.62f,BLANCO,cats[cat]);
- rect(28,64,100,100,colores[sel]);
- texto(34,118,0.55f,BLANCO,juegos[cat][sel]);
+ portada(28,64,100,100,sel,juegos[cat][sel]);
  texto(16,186,0.55f,BLANCO,juegos[cat][sel]);
  texto(16,206,0.6f,CELESTE,precios[cat]);
  texto(16,226,0.45f,CELESTE,"12/03/2008");
@@ -167,19 +184,17 @@ void pantalla_grilla(int cat,int sel){
   float y=34+(i/3)*74;
   if(i==sel) rect(x-3,y-3,106,72,BLANCO);
   rect(x,y,100,66,RGB(0,45,110));
-  rect(x+6,y+5,88,42,colores[i]);
+  portada(x+6,y+5,88,42,i,juegos[cat][i]);
   texto(x+8,y+60,0.42f,BLANCO,juegos[cat][i]);
  }
  pie("X  Ver juego      O  Volver");
 }
 
 void pantalla_ficha(int cat,int sel){
- degradado(RGB(0,70,160),RGB(0,25,80));
+ degradado(RGB(0,90,190),RGB(0,25,80));
  cabecera();
-
  rect(8,34,170,218,RGB(0,45,110));
- rect(33,48,120,120,colores[sel]);
- texto(40,112,0.6f,BLANCO,juegos[cat][sel]);
+ portada(33,48,120,120,sel,juegos[cat][sel]);
  texto(16,190,0.62f,BLANCO,juegos[cat][sel]);
  texto(16,210,0.55f,CELESTE,precios[cat]);
  rect(16,220,70,22,RGB(40,140,230));
@@ -217,10 +232,6 @@ int main(void){
  sceGuFrontFace(GU_CW);
  sceGuShadeModel(GU_SMOOTH);
  sceGuDisable(GU_CULL_FACE);
- sceGuEnable(GU_BLEND);
- sceGuBlendFunc(GU_ADD,GU_SRC_ALPHA,GU_ONE_MINUS_SRC_ALPHA,0,0);
- sceGuEnable(GU_ALPHA_TEST);
- sceGuAlphaFunc(GU_GREATER,0,0xff);
  sceGuFinish(); sceGuSync(0,0);
  sceDisplayWaitVblankStart();
  sceGuDisplay(GU_TRUE);
@@ -229,8 +240,7 @@ int main(void){
  fuente=intraFontLoad("flash0:/font/ltn0.pgf",0);
  if(!fuente) fuente=intraFontLoad("flash0:/font/ltn8.pgf",0);
 
- int pantalla=0; /* 0 inicio, 1 grilla, 2 ficha */
- int cat=0,item=0,zona=0,sel=0;
+ int pantalla=0,cat=0,item=0,zona=0,sel=0;
  unsigned int antes=0;
 
  while(1){
