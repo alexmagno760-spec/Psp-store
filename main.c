@@ -2,7 +2,7 @@
 #include <pspdisplay.h>
 #include <pspctrl.h>
 #include <pspgu.h>
-#include <pspintraFont.h>
+#include <intraFont.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
