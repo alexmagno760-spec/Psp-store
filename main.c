@@ -28,17 +28,10 @@ void setup_callbacks(void){
 
 typedef struct { unsigned int color; float x,y,z; } Vertice;
 
-void estado_solido(void){
+void rect(float x,float y,float w,float h,unsigned int c){
  sceGuDisable(GU_TEXTURE_2D);
  sceGuDisable(GU_ALPHA_TEST);
  sceGuDisable(GU_BLEND);
- sceGuDisable(GU_DEPTH_TEST);
- sceGuColorMask(0);
- sceGuAmbientColor(0xFFFFFFFF);
- sceGuColor(0xFFFFFFFF);
-}
-void rect(float x,float y,float w,float h,unsigned int c){
- estado_solido();
  Vertice *v=(Vertice*)sceGuGetMemory(4*sizeof(Vertice));
  v[0].color=c; v[0].x=x;   v[0].y=y;   v[0].z=0;
  v[1].color=c; v[1].x=x+w; v[1].y=y;   v[1].z=0;
@@ -48,7 +41,9 @@ void rect(float x,float y,float w,float h,unsigned int c){
   GU_COLOR_8888|GU_VERTEX_32BITF|GU_TRANSFORM_2D,4,0,v);
 }
 void degradado(unsigned int arriba,unsigned int abajo){
- estado_solido();
+ sceGuDisable(GU_TEXTURE_2D);
+ sceGuDisable(GU_ALPHA_TEST);
+ sceGuDisable(GU_BLEND);
  Vertice *v=(Vertice*)sceGuGetMemory(4*sizeof(Vertice));
  v[0].color=arriba; v[0].x=0;   v[0].y=0;   v[0].z=0;
  v[1].color=arriba; v[1].x=480; v[1].y=0;   v[1].z=0;
@@ -104,7 +99,7 @@ const char *precios[8]={
 
 void portada(float x,float y,float w,float h,int i,const char *nombre){
  rect(x,y,w,h,colores[i%9]);
- rect(x,y,w,h/3,RGB(255,255,255));
+ rect(x,y,w,10,RGB(255,255,255));
  rect(x,y+h-8,w,8,RGB(20,20,30));
  char inicial[2]; inicial[0]=nombre[0]; inicial[1]=0;
  texto(x+w/2-8,y+h/2+12,1.0f,BLANCO,inicial);
@@ -178,7 +173,6 @@ void pantalla_grilla(int cat,int sel){
  texto(16,206,0.6f,CELESTE,precios[cat]);
  texto(16,226,0.45f,CELESTE,"12/03/2008");
  texto(16,242,0.45f,CELESTE,"Descarga digital");
-
  for(int i=0;i<9;i++){
   float x=156+(i%3)*106;
   float y=34+(i/3)*74;
@@ -199,7 +193,6 @@ void pantalla_ficha(int cat,int sel){
  texto(16,210,0.55f,CELESTE,precios[cat]);
  rect(16,220,70,22,RGB(40,140,230));
  texto(30,235,0.55f,BLANCO,"Comprar");
-
  rect(186,34,286,218,RGB(0,35,95));
  texto(196,56,0.65f,BLANCO,juegos[cat][sel]);
  texto(196,78,0.5f,CELESTE,"Fecha: 12/03/2008");
@@ -218,7 +211,6 @@ int main(void){
  setup_callbacks();
  sceCtrlSetSamplingCycle(0);
  sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
-
  sceGuInit();
  sceGuStart(GU_DIRECT,lista);
  sceGuDrawBuffer(GU_PSM_8888,(void*)0,512);
@@ -242,11 +234,9 @@ int main(void){
 
  int pantalla=0,cat=0,item=0,zona=0,sel=0;
  unsigned int antes=0;
-
  while(1){
   SceCtrlData pad; sceCtrlReadBufferPositive(&pad,1);
   unsigned int t=pad.Buttons & ~antes; antes=pad.Buttons;
-
   if(pantalla==0){
    if(t & PSP_CTRL_UP){
     if(zona==0 && cat>0) cat--;
@@ -272,7 +262,6 @@ int main(void){
   } else {
    if(t & PSP_CTRL_CIRCLE) pantalla=1;
   }
-
   sceGuStart(GU_DIRECT,lista);
   sceGuClearColor(RGB(0,40,100));
   sceGuClearDepth(0);
