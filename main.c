@@ -1,4 +1,4 @@
-  #include <pspkernel.h>
+#include <pspkernel.h>
 #include <pspdisplay.h>
 #include <pspctrl.h>
 #include <pspgu.h>
@@ -28,39 +28,51 @@ void setup_callbacks(void){
 
 typedef struct { unsigned int color; float x,y,z; } Vertice;
 
-void rect(float x,float y,float w,float h,unsigned int c){
+void estado_solido(void){
  sceGuDisable(GU_TEXTURE_2D);
- Vertice *v=(Vertice*)sceGuGetMemory(4*sizeof(Vertice));
+ sceGuDisable(GU_ALPHA_TEST);
+ sceGuDisable(GU_BLEND);
+ sceGuDisable(GU_CULL_FACE);
+ sceGuDisable(GU_DEPTH_TEST);
+ sceGuDisable(GU_STENCIL_TEST);
+ sceGuDisable(GU_LIGHTING);
+ sceGuDisable(GU_FOG);
+ sceGuDisable(GU_CLIP_PLANES);
+ sceGuFrontFace(GU_CW);
+ sceGuShadeModel(GU_SMOOTH);
+}
+void rect(float x,float y,float w,float h,unsigned int c){
+ Vertice *v=(Vertice*)sceGuGetMemory(6*sizeof(Vertice));
  v[0].color=c; v[0].x=x;   v[0].y=y;   v[0].z=0;
  v[1].color=c; v[1].x=x+w; v[1].y=y;   v[1].z=0;
  v[2].color=c; v[2].x=x;   v[2].y=y+h; v[2].z=0;
- v[3].color=c; v[3].x=x+w; v[3].y=y+h; v[3].z=0;
- sceGuDrawArray(GU_TRIANGLE_STRIP,
-  GU_COLOR_8888|GU_VERTEX_32BITF|GU_TRANSFORM_2D,4,0,v);
+ v[3].color=c; v[3].x=x+w; v[3].y=y;   v[3].z=0;
+ v[4].color=c; v[4].x=x+w; v[4].y=y+h; v[4].z=0;
+ v[5].color=c; v[5].x=x;   v[5].y=y+h; v[5].z=0;
+ sceGuDrawArray(GU_TRIANGLES,
+  GU_COLOR_8888|GU_VERTEX_32BITF|GU_TRANSFORM_2D,6,0,v);
 }
 void degradado(unsigned int arriba,unsigned int abajo){
- sceGuDisable(GU_TEXTURE_2D);
- Vertice *v=(Vertice*)sceGuGetMemory(4*sizeof(Vertice));
+ Vertice *v=(Vertice*)sceGuGetMemory(6*sizeof(Vertice));
  v[0].color=arriba; v[0].x=0;   v[0].y=0;   v[0].z=0;
  v[1].color=arriba; v[1].x=480; v[1].y=0;   v[1].z=0;
  v[2].color=abajo;  v[2].x=0;   v[2].y=272; v[2].z=0;
- v[3].color=abajo;  v[3].x=480; v[3].y=272; v[3].z=0;
- sceGuDrawArray(GU_TRIANGLE_STRIP,
-  GU_COLOR_8888|GU_VERTEX_32BITF|GU_TRANSFORM_2D,4,0,v);
+ v[3].color=arriba; v[3].x=480; v[3].y=0;   v[3].z=0;
+ v[4].color=abajo;  v[4].x=480; v[4].y=272; v[4].z=0;
+ v[5].color=abajo;  v[5].x=0;   v[5].y=272; v[5].z=0;
+ sceGuDrawArray(GU_TRIANGLES,
+  GU_COLOR_8888|GU_VERTEX_32BITF|GU_TRANSFORM_2D,6,0,v);
 }
 
-/* La letra se guarda en una cola y se dibuja al final */
 typedef struct { float x,y,tam; unsigned int c; char s[64]; } TextoCola;
 TextoCola cola[220];
 int cola_n=0;
-
 intraFont *fuente;
 void texto(float x,float y,float tam,unsigned int c,const char *s){
  if(cola_n>=220) return;
  cola[cola_n].x=x; cola[cola_n].y=y;
  cola[cola_n].tam=tam; cola[cola_n].c=c;
- strncpy(cola[cola_n].s,s,63);
- cola[cola_n].s[63]=0;
+ strncpy(cola[cola_n].s,s,63); cola[cola_n].s[63]=0;
  cola_n++;
 }
 void dibujar_textos(void){
@@ -116,7 +128,6 @@ void portada(float x,float y,float w,float h,int i,const char *nombre){
  char inicial[2]; inicial[0]=nombre[0]; inicial[1]=0;
  texto(x+w/2-8,y+h/2+12,1.0f,BLANCO,inicial);
 }
-
 void cabecera(void){
  texto(10,22,0.85f,BLANCO,"PlayStation.Store");
  const char *iconos[]={"Casa","Buscar","Descargas","Carrito"};
@@ -231,14 +242,7 @@ int main(void){
  sceGuViewport(2048,2048,480,272);
  sceGuScissor(0,0,480,272);
  sceGuEnable(GU_SCISSOR_TEST);
- sceGuDisable(GU_DEPTH_TEST);
- sceGuFrontFace(GU_CW);
- sceGuShadeModel(GU_SMOOTH);
- sceGuDisable(GU_CULL_FACE);
- sceGuEnable(GU_BLEND);
- sceGuBlendFunc(GU_ADD,GU_SRC_ALPHA,GU_ONE_MINUS_SRC_ALPHA,0,0);
- sceGuEnable(GU_ALPHA_TEST);
- sceGuAlphaFunc(GU_GREATER,0,0xff);
+ estado_solido();
  sceGuFinish(); sceGuSync(0,0);
  sceDisplayWaitVblankStart();
  sceGuDisplay(GU_TRUE);
@@ -281,8 +285,7 @@ int main(void){
   sceGuClearColor(RGB(0,40,100));
   sceGuClearDepth(0);
   sceGuClear(GU_COLOR_BUFFER_BIT|GU_DEPTH_BUFFER_BIT);
-  sceGuDisable(GU_ALPHA_TEST);
-  sceGuDisable(GU_BLEND);
+  estado_solido();
   cola_n=0;
   if(fuente){
    if(pantalla==0) pantalla_inicio(cat,item,zona);
@@ -295,4 +298,4 @@ int main(void){
   sceGuSwapBuffers();
  }
  return 0;
-} 
+}
