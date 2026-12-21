@@ -1,4 +1,4 @@
-#include <pspkernel.h>
+  #include <pspkernel.h>
 #include <pspdisplay.h>
 #include <pspctrl.h>
 #include <pspgu.h>
@@ -30,8 +30,6 @@ typedef struct { unsigned int color; float x,y,z; } Vertice;
 
 void rect(float x,float y,float w,float h,unsigned int c){
  sceGuDisable(GU_TEXTURE_2D);
- sceGuDisable(GU_ALPHA_TEST);
- sceGuDisable(GU_BLEND);
  Vertice *v=(Vertice*)sceGuGetMemory(4*sizeof(Vertice));
  v[0].color=c; v[0].x=x;   v[0].y=y;   v[0].z=0;
  v[1].color=c; v[1].x=x+w; v[1].y=y;   v[1].z=0;
@@ -42,8 +40,6 @@ void rect(float x,float y,float w,float h,unsigned int c){
 }
 void degradado(unsigned int arriba,unsigned int abajo){
  sceGuDisable(GU_TEXTURE_2D);
- sceGuDisable(GU_ALPHA_TEST);
- sceGuDisable(GU_BLEND);
  Vertice *v=(Vertice*)sceGuGetMemory(4*sizeof(Vertice));
  v[0].color=arriba; v[0].x=0;   v[0].y=0;   v[0].z=0;
  v[1].color=arriba; v[1].x=480; v[1].y=0;   v[1].z=0;
@@ -53,14 +49,30 @@ void degradado(unsigned int arriba,unsigned int abajo){
   GU_COLOR_8888|GU_VERTEX_32BITF|GU_TRANSFORM_2D,4,0,v);
 }
 
+/* La letra se guarda en una cola y se dibuja al final */
+typedef struct { float x,y,tam; unsigned int c; char s[64]; } TextoCola;
+TextoCola cola[220];
+int cola_n=0;
+
 intraFont *fuente;
 void texto(float x,float y,float tam,unsigned int c,const char *s){
+ if(cola_n>=220) return;
+ cola[cola_n].x=x; cola[cola_n].y=y;
+ cola[cola_n].tam=tam; cola[cola_n].c=c;
+ strncpy(cola[cola_n].s,s,63);
+ cola[cola_n].s[63]=0;
+ cola_n++;
+}
+void dibujar_textos(void){
  sceGuEnable(GU_BLEND);
  sceGuBlendFunc(GU_ADD,GU_SRC_ALPHA,GU_ONE_MINUS_SRC_ALPHA,0,0);
  sceGuEnable(GU_ALPHA_TEST);
  sceGuAlphaFunc(GU_GREATER,0,0xff);
- intraFontSetStyle(fuente,tam,c,0,0,0);
- intraFontPrint(fuente,x,y,s);
+ for(int i=0;i<cola_n;i++){
+  intraFontSetStyle(fuente,cola[i].tam,cola[i].c,0,0,0);
+  intraFontPrint(fuente,cola[i].x,cola[i].y,cola[i].s);
+ }
+ cola_n=0;
 }
 
 const char *cats[]={"New Releases","Downloadable Games","UMD Legacy",
@@ -140,7 +152,6 @@ void pantalla_inicio(int cat,int item,int zona){
  rect(392,34,80,52,RGB(25,25,35));
  texto(398,55,0.6f,RGB(255,220,60),"BATMAN");
  texto(398,73,0.6f,BLANCO,"LEGO");
-
  rect(158,92,314,160,RGB(0,35,95));
  texto(166,106,0.6f,BLANCO,"WHAT'S NEW");
  for(int i=0;i<5;i++){
@@ -224,6 +235,10 @@ int main(void){
  sceGuFrontFace(GU_CW);
  sceGuShadeModel(GU_SMOOTH);
  sceGuDisable(GU_CULL_FACE);
+ sceGuEnable(GU_BLEND);
+ sceGuBlendFunc(GU_ADD,GU_SRC_ALPHA,GU_ONE_MINUS_SRC_ALPHA,0,0);
+ sceGuEnable(GU_ALPHA_TEST);
+ sceGuAlphaFunc(GU_GREATER,0,0xff);
  sceGuFinish(); sceGuSync(0,0);
  sceDisplayWaitVblankStart();
  sceGuDisplay(GU_TRUE);
@@ -266,14 +281,18 @@ int main(void){
   sceGuClearColor(RGB(0,40,100));
   sceGuClearDepth(0);
   sceGuClear(GU_COLOR_BUFFER_BIT|GU_DEPTH_BUFFER_BIT);
+  sceGuDisable(GU_ALPHA_TEST);
+  sceGuDisable(GU_BLEND);
+  cola_n=0;
   if(fuente){
    if(pantalla==0) pantalla_inicio(cat,item,zona);
    else if(pantalla==1) pantalla_grilla(cat,sel);
    else pantalla_ficha(cat,sel);
+   dibujar_textos();
   }
   sceGuFinish(); sceGuSync(0,0);
   sceDisplayWaitVblankStart();
   sceGuSwapBuffers();
  }
  return 0;
-}
+} 
