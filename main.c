@@ -57,4 +57,13 @@ static void cover(float x,float y,float w,float h){
  sceGuTexFunc(GU_TFX_REPLACE,GU_TCC_RGBA);
  sceGuTexFilter(GU_LINEAR,GU_LINEAR);
  TV*v=(TV*)sceGuGetMemory(2*sizeof(TV));
- v[0].u=0;v[0].v=0;v[0].x=x;v
+ v[0].u=0;v[0].v=0;v[0].x=x;v[0].y=y;v[0].z=0;
+ v[1].u=512;v[1].v=288;v[1].x=x+w;v[1].y=y+h;v[1].z=0;
+ sceGuDrawArray(GU_SPRITES,GU_TEXTURE_32BITF|GU_VERTEX_32BITF|GU_TRANSFORM_2D,2,0,v);
+ sceGuDisable(GU_TEXTURE_2D);
+}
+static void text(float x,float y,float s,unsigned int col,const char*t){
+ if(!font)return;
+ intraFontSetStyle(font,s,col,0xFF000000,0,INTRAFONT_ALIGN_LEFT);
+ intraFontPrint(font,x,y,t);
+}
