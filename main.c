@@ -66,4 +66,56 @@ static void text(float x,float y,float s,unsigned int col,const char*t){
  if(!font)return;
  intraFontSetStyle(font,s,col,0xFF000000,0,INTRAFONT_ALIGN_LEFT);
  intraFontPrint(font,x,y,t);
+}int main(void){
+ setupCallbacks();loadCover();
+ intraFontInit();font=intraFontLoad("flash0:/font/ltn8.pgf",0);
+ sceGuInit();sceGuStart(GU_DIRECT,list);
+ sceGuDrawBuffer(GU_PSM_8888,(void*)0,512);
+ sceGuDispBuffer(480,272,(void*)0x88000,512);
+ sceGuDepthBuffer((void*)0x110000,512);
+ sceGuOffset(2048-240,2048-136);
+ sceGuViewport(2048,2048,480,272);
+ sceGuScissor(0,0,480,272);sceGuEnable(GU_SCISSOR_TEST);
+ sceGuDisable(GU_DEPTH_TEST);
+ sceGuEnable(GU_BLEND);
+ sceGuBlendFunc(GU_ADD,GU_SRC_ALPHA,GU_ONE_MINUS_SRC_ALPHA,0,0);
+ sceGuFinish();sceGuSync(0,0);
+ sceDisplayWaitVblankStart();sceGuDisplay(GU_TRUE);
+ SceCtrlData pad,old;memset(&old,0,sizeof(old));
+ sceCtrlSetSamplingCycle(0);sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
+ while(1){
+  sceCtrlReadBufferPositive(&pad,1);
+  unsigned int pr=pad.Buttons&~old.Buttons;old=pad;
+  if(!detail){
+   if((pr&PSP_CTRL_RIGHT)&&selected%3<2)selected++;
+   if((pr&PSP_CTRL_LEFT)&&selected%3>0)selected--;
+   if((pr&PSP_CTRL_DOWN)&&selected+3<6)selected+=3;
+   if((pr&PSP_CTRL_UP)&&selected-3>=0)selected-=3;
+   if(pr&PSP_CTRL_CROSS)detail=1;
+  }else if(pr&PSP_CTRL_CIRCLE)detail=0;
+  sceGuStart(GU_DIRECT,list);
+  sceGuDisable(GU_DEPTH_TEST);
+  sceGuClearColor(0xFF2E1A1A);
+  sceGuClear(GU_COLOR_BUFFER_BIT|GU_DEPTH_BUFFER_BIT);
+  if(!detail){
+   rect(0,0,480,36,0xFF60340F);
+   text(14,24,0.9f,0xFFFFFFFF,"PlayStation Store");
+   int i;
+   for(i=0;i<6;i++){
+    float x=14+(i%3)*154,y=48+(i/3)*108;
+    if(i==selected)rect(x-3,y-3,146,102,0xFFFFFFFF);
+    if(i==0)cover(x,y,140,79);else rect(x,y,140,79,colors[i]);
+    text(x,y+93,0.45f,0xFFFFFFFF,prices[i]);
+   }
+   text(14,266,0.5f,0xFFAAAAAA,names[selected]);
+  }else{
+   if(selected==0)cover(0,0,480,170);else rect(0,0,480,170,colors[selected]);
+   text(14,198,0.8f,0xFFFFFFFF,names[selected]);
+   text(14,224,0.7f,0xFF57D97E,prices[selected]);
+   text(14,256,0.55f,0xFFAAAAAA,"O  Volver");
+  }
+  sceGuFinish();sceGuSync(0,0);
+  sceDisplayWaitVblankStart();sceGuSwapBuffers();
+ }
+ return 0;
 }
